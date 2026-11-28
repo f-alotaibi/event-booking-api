@@ -8,10 +8,12 @@ use App\Entity\Booking;
 use App\Entity\Event;
 use App\Entity\User;
 use App\Exception\BookingRuleViolation;
+use App\Message\SendBookingConfirmation;
 use App\Repository\BookingRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The booking rules. Each operation runs in one transaction, so its checks and
@@ -30,6 +32,7 @@ final readonly class BookingService
         private EntityManagerInterface $em,
         private BookingRepository $bookings,
         private ClockInterface $clock,
+        private MessageBusInterface $bus,
     ) {
     }
 
@@ -39,7 +42,7 @@ final readonly class BookingService
      */
     public function book(Event $event, User $user, int $seats): Booking
     {
-        return $this->em->wrapInTransaction(function () use ($event, $user, $seats): Booking {
+        $booking = $this->em->wrapInTransaction(function () use ($event, $user, $seats): Booking {
             $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
 
             $now = $this->clock->now();
@@ -59,6 +62,12 @@ final readonly class BookingService
 
             return $booking;
         });
+
+        // Queued only after the commit, so the worker never emails about a booking
+        // that was rolled back. The request doesn't wait for the email to be sent.
+        $this->bus->dispatch(new SendBookingConfirmation((int) $booking->getId()));
+
+        return $booking;
     }
 
     /**

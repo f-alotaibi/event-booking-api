@@ -25,6 +25,9 @@ when@test:
         dbal:
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+            # Tests queue messages in memory, so nothing declares the Messenger table
+            # (created by a migration) and schema:validate would report it as extra.
+            schema_filter: '~^(?!messenger_messages$)~'
 
 when@prod:
     doctrine:

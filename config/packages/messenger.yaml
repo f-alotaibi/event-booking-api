@@ -1,0 +1,26 @@
+framework:
+    messenger:
+        failure_transport: failed
+
+        transports:
+            # The queue is a MySQL table (messenger_messages, created by a migration),
+            # so no extra broker to run. The `worker` service in compose.yaml consumes it.
+            async:
+                dsn: 'doctrine://default?auto_setup=0'
+                retry_strategy:
+                    max_retries: 3
+                    delay: 1000
+                    multiplier: 2
+            # Messages that failed every retry wait here: bin/console messenger:failed:show
+            failed: 'doctrine://default?queue_name=failed&auto_setup=0'
+
+        routing:
+            App\Message\SendBookingConfirmation: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                # Tests look at what was queued instead of needing a worker.
+                async: 'in-memory://'
+                failed: 'in-memory://'

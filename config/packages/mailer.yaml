@@ -1,0 +1,11 @@
+framework:
+    mailer:
+        dsn: '%env(MAILER_DSN)%'
+        headers:
+            From: 'Event Booking <no-reply@event-booking.local>'
+
+when@test:
+    framework:
+        mailer:
+            # Never deliver email from tests, whatever MAILER_DSN says.
+            dsn: 'null://null'

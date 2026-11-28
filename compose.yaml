@@ -4,6 +4,24 @@
 # The project name follows APP_ENV, so each environment gets its own containers and volumes.
 name: event-booking-api-${APP_ENV:?run with --env-file .env.<env>}
 
+# Shared by app and worker: the same image (built by app), environment and database.
+x-app: &app
+  image: event-booking-api/app:${APP_ENV}
+  restart: unless-stopped
+  environment:
+    APP_ENV: ${APP_ENV}
+    APP_SECRET: ${APP_SECRET:?}
+    DEFAULT_URI: ${DEFAULT_URI:?}
+    DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@database:3306/${MYSQL_DATABASE}?serverVersion=8.4.0&charset=utf8mb4"
+    # One key pair per environment, created by the app container on first start.
+    JWT_SECRET_KEY: /app/config/jwt/${APP_ENV}/private.pem
+    JWT_PUBLIC_KEY: /app/config/jwt/${APP_ENV}/public.pem
+    JWT_PASSPHRASE: ${JWT_PASSPHRASE:?}
+    MAILER_DSN: ${MAILER_DSN:?}
+  depends_on:
+    database:
+      condition: service_healthy
+
 services:
   database:
     image: mysql:8.4
@@ -21,33 +39,31 @@ services:
       timeout: 3s
       retries: 40
 
-  # app
+  # app: php-fpm behind nginx. The entrypoint creates the JWT keys and runs migrations first.
   app:
+    <<: *app
     build:
       context: .
       args:
         APP_ENV: ${APP_ENV}
-    image: event-booking-api/app:${APP_ENV}
-    restart: unless-stopped
-    environment:
-      APP_ENV: ${APP_ENV}
-      APP_SECRET: ${APP_SECRET:?}
-      DEFAULT_URI: ${DEFAULT_URI:?}
-      DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@database:3306/${MYSQL_DATABASE}?serverVersion=8.4.0&charset=utf8mb4"
-      JWT_SECRET_KEY: /app/config/jwt/${APP_ENV}/private.pem
-      JWT_PUBLIC_KEY: /app/config/jwt/${APP_ENV}/public.pem
-      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?}
     volumes:
       - jwt_keys:/app/config/jwt
-    depends_on:
-      database:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/app-ready"]
       interval: 3s
       timeout: 3s
       retries: 40
       start_period: 10s
+
+  # worker: same image, consumes the Messenger queue (booking confirmation emails).
+  # It exits after an hour or 128 MB so memory never piles up; restart brings it back.
+  worker:
+    <<: *app
+    pull_policy: never # the image is local: built by the app service
+    command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600", "--memory-limit=128M"]
+    depends_on:
+      app:
+        condition: service_healthy
 
   nginx:
     image: nginx:1.27-alpine

@@ -12,3 +12,16 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     volumes: !override
       - .:/app
+
+  worker:
+    user: "${UID:-1000}:${GID:-1000}"
+    # Long-running: after changing PHP code, restart it to pick the change up.
+    volumes:
+      - .:/app
+
+  # Catches every email the app sends; inbox at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.34
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_PORT:-8025}:8025"
