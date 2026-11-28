@@ -1,0 +1,14 @@
+# Overriden compose for development enviroments
+# (make up ENV=dev). `make up ENV=prod` passes -f compose.yaml, so none of this applies there.
+services:
+  database:
+    # For a SQL prompt: docker compose --env-file .env.<env> exec database mysql -uapp -p app
+    # Creates <MYSQL_DATABASE>_test for PHPUnit, on the volume's first start only.
+    volumes:
+      - ./.docker/mysql/init-test-db.sh:/docker-entrypoint-initdb.d/init-test-db.sh:ro
+
+  app:
+    # Your user, so files the app writes (var/, config/jwt/) stay yours on the host.
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes: !override
+      - .:/app

@@ -1,0 +1,65 @@
+# Started with an environment's file, which also picks how the app image is built:
+#   make up ENV=dev     dev:  this file + compose.override.yaml (source mounted)
+#   make up ENV=prod    prod: this file only (code baked in, nothing mounted)
+# The project name follows APP_ENV, so each environment gets its own containers and volumes.
+name: event-booking-api-${APP_ENV:?run with --env-file .env.<env>}
+
+services:
+  database:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:?}
+      MYSQL_USER: ${MYSQL_USER:?}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\""]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # app
+  app:
+    build:
+      context: .
+      args:
+        APP_ENV: ${APP_ENV}
+    image: event-booking-api/app:${APP_ENV}
+    restart: unless-stopped
+    environment:
+      APP_ENV: ${APP_ENV}
+      APP_SECRET: ${APP_SECRET:?}
+      DEFAULT_URI: ${DEFAULT_URI:?}
+      DATABASE_URL: "mysql://${MYSQL_USER}:${MYSQL_PASSWORD}@database:3306/${MYSQL_DATABASE}?serverVersion=8.4.0&charset=utf8mb4"
+      JWT_SECRET_KEY: /app/config/jwt/${APP_ENV}/private.pem
+      JWT_PUBLIC_KEY: /app/config/jwt/${APP_ENV}/public.pem
+      JWT_PASSPHRASE: ${JWT_PASSPHRASE:?}
+    volumes:
+      - jwt_keys:/app/config/jwt
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/app-ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+      start_period: 10s
+
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8000}:80"
+    volumes:
+      - ./.docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+  jwt_keys:

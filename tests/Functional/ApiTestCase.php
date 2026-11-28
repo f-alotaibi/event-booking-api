@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional;
+
+use App\Entity\User;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+
+/**
+ * Base for API tests: a fresh client and an empty database for every test,
+ * plus helpers to send JSON and to create users.
+ */
+abstract class ApiTestCase extends WebTestCase
+{
+    public const string PASSWORD = 'secret123';
+
+    protected KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->emptyDatabase();
+    }
+
+    /**
+     * Sends a JSON request, authenticated as $as when given, and returns the decoded body.
+     *
+     * @param array<string, mixed>|null $body
+     *
+     * @return array<mixed>
+     */
+    protected function request(string $method, string $uri, ?array $body = null, ?User $as = null): array
+    {
+        $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
+        if (null !== $as) {
+            $token = static::getContainer()->get(JWTTokenManagerInterface::class)->create($as);
+            $server['HTTP_AUTHORIZATION'] = 'Bearer '.$token;
+        }
+
+        $content = null === $body ? null : json_encode($body, \JSON_THROW_ON_ERROR);
+        $this->client->request($method, $uri, server: $server, content: $content);
+
+        $response = (string) $this->client->getResponse()->getContent();
+
+        return '' === $response ? [] : json_decode($response, true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    protected function assertStatus(int $expected): void
+    {
+        $response = $this->client->getResponse();
+        self::assertSame($expected, $response->getStatusCode(), 'Response body: '.$response->getContent());
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    protected function createUser(string $email, array $roles = []): User
+    {
+        $container = static::getContainer();
+        $user = new User($email, 'Test User', new \DateTimeImmutable(), $roles);
+        $user->setPassword($container->get(UserPasswordHasherInterface::class)->hashPassword($user, self::PASSWORD));
+
+        $em = $container->get(EntityManagerInterface::class);
+        $em->persist($user);
+        $em->flush();
+
+        return $user;
+    }
+
+    /**
+     * Truncates every table except the migrations bookkeeping. Tests commit for real
+     * (no rolled-back transaction), so each one starts from an empty schema.
+     */
+    private function emptyDatabase(): void
+    {
+        $connection = static::getContainer()->get(Connection::class);
+        $tables = array_diff($connection->createSchemaManager()->listTableNames(), ['doctrine_migration_versions']);
+
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($tables as $table) {
+            $connection->executeStatement('TRUNCATE TABLE '.$connection->quoteSingleIdentifier($table));
+        }
+        $connection->executeStatement('SET FOREIGN_KEY_CHECKS = 1');
+    }
+}

@@ -9,3 +9,9 @@
 
 controllers:
     resource: routing.controllers
+
+# Handled entirely by the "login" firewall (json_login + LexikJWT, see security.yaml).
+# The route only has to exist so the router matches the path.
+api_auth_login:
+    path: /api/auth/login
+    methods: [POST]

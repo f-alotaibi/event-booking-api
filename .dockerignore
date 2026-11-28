@@ -1,0 +1,6 @@
+vendor
+var
+.git
+*.env*
+compose*.yaml
+Makefile
