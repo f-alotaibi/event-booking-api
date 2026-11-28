@@ -40,8 +40,7 @@ abstract class ApiTestCase extends WebTestCase
     {
         $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         if (null !== $as) {
-            $token = static::getContainer()->get(JWTTokenManagerInterface::class)->create($as);
-            $server['HTTP_AUTHORIZATION'] = 'Bearer '.$token;
+            $server['HTTP_AUTHORIZATION'] = 'Bearer '.$this->tokenFor($as);
         }
 
         $content = null === $body ? null : json_encode($body, \JSON_THROW_ON_ERROR);
@@ -50,6 +49,11 @@ abstract class ApiTestCase extends WebTestCase
         $response = (string) $this->client->getResponse()->getContent();
 
         return '' === $response ? [] : json_decode($response, true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    protected function tokenFor(User $user): string
+    {
+        return static::getContainer()->get(JWTTokenManagerInterface::class)->create($user);
     }
 
     protected function assertStatus(int $expected): void

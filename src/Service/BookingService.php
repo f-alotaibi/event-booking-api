@@ -9,12 +9,20 @@ use App\Entity\Event;
 use App\Entity\User;
 use App\Exception\BookingRuleViolation;
 use App\Repository\BookingRepository;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
  * The booking rules. Each operation runs in one transaction, so its checks and
  * writes commit together or not at all.
+ *
+ * Both operations first lock the event row (SELECT ... FOR UPDATE). Requests for the
+ * same event then run one after another: the next one waits for the lock and re-reads
+ * the seat counts the previous one committed. Without it, two requests could both see
+ * the last seat free, and the event would be overbooked or the requests would deadlock.
+ * Always locking the event first, never a booking first, keeps the lock order the same
+ * everywhere, so the locks themselves can't deadlock.
  */
 final readonly class BookingService
 {
@@ -32,6 +40,8 @@ final readonly class BookingService
     public function book(Event $event, User $user, int $seats): Booking
     {
         return $this->em->wrapInTransaction(function () use ($event, $user, $seats): Booking {
+            $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
+
             $now = $this->clock->now();
             if ($event->hasStarted($now)) {
                 throw new BookingRuleViolation('This event has already started.');
@@ -57,13 +67,18 @@ final readonly class BookingService
     public function cancel(Booking $booking): Booking
     {
         return $this->em->wrapInTransaction(function () use ($booking): Booking {
+            $event = $booking->getEvent();
+            $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
+            // Re-read under the lock: a parallel cancel may have just cancelled it.
+            $this->em->refresh($booking);
+
             $now = $this->clock->now();
-            if ($booking->getEvent()->hasStarted($now)) {
+            if ($event->hasStarted($now)) {
                 throw new BookingRuleViolation('This event has already started.');
             }
 
             $booking->cancel($now);
-            $booking->getEvent()->releaseSeats($booking->getSeats());
+            $event->releaseSeats($booking->getSeats());
 
             return $booking;
         });

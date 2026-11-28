@@ -16,6 +16,8 @@
         <server name="APP_ENV" value="test" force="true" />
         <server name="KERNEL_CLASS" value="App\Kernel" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- The running stack, for tests that need real parallel HTTP requests. -->
+        <env name="API_BASE_URL" value="http://nginx" />
     </php>
 
     <testsuites>
