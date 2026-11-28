@@ -59,6 +59,21 @@ abstract class ApiTestCase extends WebTestCase
     }
 
     /**
+     * Asserts a JSON error response with this status, and returns its body.
+     *
+     * @return array<mixed>
+     */
+    protected function assertError(int $status): array
+    {
+        $this->assertStatus($status);
+
+        $response = $this->client->getResponse();
+        self::assertJson((string) $response->getContent());
+
+        return json_decode((string) $response->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * @param list<string> $roles
      */
     protected function createUser(string $email, array $roles = []): User

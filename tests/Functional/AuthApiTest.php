@@ -31,14 +31,15 @@ final class AuthApiTest extends ApiTestCase
 
         $this->request('POST', '/api/auth/register', ['email' => 'BOB@example.com', 'password' => 'secret123', 'name' => 'Bob']);
 
-        $this->assertStatus(409);
+        $body = $this->assertError(409);
+        self::assertSame('This email is already registered.', $body['detail']);
     }
 
     public function testRegisterValidatesThePayload(): void
     {
         $body = $this->request('POST', '/api/auth/register', ['email' => 'not-an-email', 'password' => 'short', 'role' => 'admin']);
 
-        $this->assertStatus(422);
+        $this->assertError(422);
         $paths = array_column($body['violations'], 'propertyPath');
         sort($paths);
         self::assertSame(['email', 'name', 'password', 'role'], $paths);
@@ -63,13 +64,29 @@ final class AuthApiTest extends ApiTestCase
 
         $this->request('POST', '/api/auth/login', ['email' => 'bob@example.com', 'password' => 'wrong-password']);
 
-        $this->assertStatus(401);
+        $this->assertError(401);
     }
 
     public function testProtectedEndpointRequiresAToken(): void
     {
         $this->request('GET', '/api/auth/me');
 
-        $this->assertStatus(401);
+        $body = $this->assertError(401);
+        self::assertSame('JWT Token not found', $body['message']);
+    }
+
+    public function testAGarbageTokenIsRejected(): void
+    {
+        $this->client->request('GET', '/api/auth/me', server: ['HTTP_AUTHORIZATION' => 'Bearer nope']);
+
+        $body = $this->assertError(401);
+        self::assertSame('Invalid JWT Token', $body['message']);
+    }
+
+    public function testMalformedJsonIsABadRequest(): void
+    {
+        $this->client->request('POST', '/api/auth/register', server: ['CONTENT_TYPE' => 'application/json'], content: '{"email":');
+
+        $this->assertError(400);
     }
 }

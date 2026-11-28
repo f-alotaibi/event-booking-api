@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Exception\BookingRuleViolation;
 use App\Repository\EventRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
  * An event with a fixed number of seats, owned by the organizer who created it.
+ *
+ * bookedSeats counts the seats of confirmed bookings. reserveSeats() and releaseSeats()
+ * are the only ways to change it, and they define what "overbooked" means.
  */
 #[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ORM\Table(name: 'events')]
@@ -39,7 +43,6 @@ class Event
     #[ORM\Column]
     private int $capacity;
 
-    /** Seats taken by confirmed bookings; changed by the booking logic (milestone 4). */
     #[ORM\Column]
     private int $bookedSeats = 0;
 
@@ -82,6 +85,9 @@ class Event
         \DateTimeImmutable $now,
     ): void {
         self::assertValidCapacity($capacity);
+        if ($capacity < $this->bookedSeats) {
+            throw new BookingRuleViolation(\sprintf('Capacity cannot be reduced to %d: %d seats are already booked.', $capacity, $this->bookedSeats));
+        }
 
         $this->title = $title;
         $this->description = $description;
@@ -89,6 +95,36 @@ class Event
         $this->startsAt = $startsAt;
         $this->capacity = $capacity;
         $this->updatedAt = $now;
+    }
+
+    /**
+     * @throws BookingRuleViolation when fewer than $seats are left; nothing changes then
+     */
+    public function reserveSeats(int $seats): void
+    {
+        if ($seats < 1) {
+            throw new \InvalidArgumentException('At least one seat must be reserved.');
+        }
+        if ($seats > $this->availableSeats()) {
+            throw new BookingRuleViolation(\sprintf('Not enough seats available: requested %d, only %d left.', $seats, $this->availableSeats()));
+        }
+
+        $this->bookedSeats += $seats;
+    }
+
+    public function releaseSeats(int $seats): void
+    {
+        if ($seats < 1 || $seats > $this->bookedSeats) {
+            // Only a bug can get here: a booking never holds more seats than were reserved.
+            throw new \LogicException(\sprintf('Cannot release %d seats, only %d are booked.', $seats, $this->bookedSeats));
+        }
+
+        $this->bookedSeats -= $seats;
+    }
+
+    public function hasStarted(\DateTimeImmutable $now): bool
+    {
+        return $this->startsAt <= $now;
     }
 
     public function isOrganizedBy(User $user): bool

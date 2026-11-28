@@ -31,7 +31,7 @@ final class EventApiTest extends ApiTestCase
     {
         $this->request('GET', '/api/events?limit=101');
 
-        $this->assertStatus(400);
+        $this->assertError(400);
     }
 
     public function testShowIsPublicAndHidesTheOrganizerEmail(): void
@@ -51,7 +51,7 @@ final class EventApiTest extends ApiTestCase
     {
         $this->request('GET', '/api/events/999');
 
-        $this->assertStatus(404);
+        $this->assertError(404);
     }
 
     public function testOrganizerCreatesAnEvent(): void
@@ -73,14 +73,14 @@ final class EventApiTest extends ApiTestCase
 
         $this->request('POST', '/api/events', $this->payload(), as: $attendee);
 
-        $this->assertStatus(403);
+        $this->assertError(403);
     }
 
     public function testCreatingAnEventRequiresAToken(): void
     {
         $this->request('POST', '/api/events', $this->payload());
 
-        $this->assertStatus(401);
+        $this->assertError(401);
     }
 
     public function testCreateValidatesThePayload(): void
@@ -89,7 +89,7 @@ final class EventApiTest extends ApiTestCase
 
         $body = $this->request('POST', '/api/events', $this->payload(title: '', startsAt: '-1 day', capacity: 0), as: $organizer);
 
-        $this->assertStatus(422);
+        $this->assertError(422);
         $paths = array_column($body['violations'], 'propertyPath');
         sort($paths);
         self::assertSame(['capacity', 'startsAt', 'title'], $paths);
@@ -115,7 +115,7 @@ final class EventApiTest extends ApiTestCase
 
         $this->request('PUT', '/api/events/'.$event->getId(), $this->payload(title: 'Hijacked'), as: $other);
 
-        $this->assertStatus(403);
+        $this->assertError(403);
     }
 
     /**
