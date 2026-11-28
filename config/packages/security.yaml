@@ -35,6 +35,7 @@ security:
 
     # Note: Only the *first* matching rule is applied
     access_control:
+        - { path: ^/api/doc(\.json)?$, roles: PUBLIC_ACCESS }
         - { path: ^/api/auth/(login|register)$, roles: PUBLIC_ACCESS }
         - { path: ^/api/events(/\d+)?$, roles: PUBLIC_ACCESS, methods: [GET] }
         - { path: ^/api, roles: IS_AUTHENTICATED_FULLY }

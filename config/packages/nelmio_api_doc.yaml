@@ -1,0 +1,59 @@
+# OpenAPI document built from the routes, the request/response DTOs and the #[OA\...]
+# attributes on the controllers. Browse it at /api/doc, or fetch /api/doc.json.
+nelmio_api_doc:
+    html_config:
+        # Swagger UI's JS/CSS come from a CDN: nginx doesn't serve files from public/.
+        assets_mode: cdn
+    areas:
+        default:
+            path_patterns: ['^/api(?!/doc)']
+    documentation:
+        info:
+            title: Event Booking API
+            version: 1.0.0
+            description: |
+                Organizers create events with a fixed number of seats; users book them.
+
+                1. `POST /api/auth/register` (role `attendee` or `organizer`)
+                2. `POST /api/auth/login` and copy the `token`
+                3. Click **Authorize** and paste it
+
+                Errors are JSON with the HTTP status and a `detail`; a 422 also lists
+                the invalid fields under `violations`.
+        components:
+            securitySchemes:
+                Bearer:
+                    type: http
+                    scheme: bearer
+                    bearerFormat: JWT
+        # Every operation needs a token unless it says otherwise (#[Security(name: null)]).
+        security:
+            - Bearer: []
+        paths:
+            # Answered by the security firewall, not a controller, so it is described here.
+            /api/auth/login:
+                post:
+                    tags: [Auth]
+                    summary: Log in and get a JWT
+                    security: []
+                    requestBody:
+                        required: true
+                        content:
+                            application/json:
+                                schema:
+                                    type: object
+                                    required: [email, password]
+                                    properties:
+                                        email: { type: string, format: email, example: bob@example.com }
+                                        password: { type: string, example: secret123 }
+                    responses:
+                        '200':
+                            description: The token, valid for one hour
+                            content:
+                                application/json:
+                                    schema:
+                                        type: object
+                                        properties:
+                                            token: { type: string }
+                        '401':
+                            description: Wrong email or password

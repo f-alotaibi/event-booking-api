@@ -12,6 +12,9 @@ use App\Entity\User;
 use App\Repository\EventRepository;
 use App\Security\EventVoter;
 use App\Service\EventService;
+use Nelmio\ApiDocBundle\Attribute\Model;
+use Nelmio\ApiDocBundle\Attribute\Security;
+use OpenApi\Attributes as OA;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,6 +25,7 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/api/events', format: 'json')]
+#[OA\Tag(name: 'Events')]
 final class EventController extends AbstractController
 {
     public function __construct(private readonly EventService $events)
@@ -29,6 +33,10 @@ final class EventController extends AbstractController
     }
 
     #[Route('', name: 'api_events_list', methods: ['GET'])]
+    #[Security(name: null)]
+    #[OA\Get(summary: 'List events, soonest first')]
+    #[OA\Response(response: 200, description: 'One page of events', content: new Model(type: EventPage::class))]
+    #[OA\Response(response: 400, description: 'page < 1, or limit outside 1-100')]
     public function list(
         EventRepository $repository,
         #[MapQueryParameter(options: ['min_range' => 1], validationFailedStatusCode: Response::HTTP_BAD_REQUEST)]
@@ -50,12 +58,21 @@ final class EventController extends AbstractController
      * Doctrine loads the Event from {id}; a missing one becomes a 404.
      */
     #[Route('/{id}', name: 'api_events_show', requirements: ['id' => '\d+'], methods: ['GET'])]
+    #[Security(name: null)]
+    #[OA\Get(summary: 'Show an event')]
+    #[OA\Response(response: 200, description: 'The event', content: new Model(type: EventView::class))]
+    #[OA\Response(response: 404, description: 'No such event')]
     public function show(Event $event): JsonResponse
     {
         return $this->json(EventView::fromEntity($event));
     }
 
     #[Route('', name: 'api_events_create', methods: ['POST'])]
+    #[OA\Post(summary: 'Create an event (organizers only)')]
+    #[OA\Response(response: 201, description: 'The new event; its URL is in the Location header', content: new Model(type: EventView::class))]
+    #[OA\Response(response: 401, description: 'Missing or invalid token')]
+    #[OA\Response(response: 403, description: 'Not an organizer')]
+    #[OA\Response(response: 422, description: 'Invalid fields')]
     #[IsGranted(User::ROLE_ORGANIZER)]
     public function create(#[MapRequestPayload] EventRequest $request, #[CurrentUser] User $user): JsonResponse
     {
@@ -67,6 +84,13 @@ final class EventController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_events_update', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    #[OA\Put(summary: 'Replace an event (its organizer only)')]
+    #[OA\Response(response: 200, description: 'The updated event', content: new Model(type: EventView::class))]
+    #[OA\Response(response: 401, description: 'Missing or invalid token')]
+    #[OA\Response(response: 403, description: 'Not this event\'s organizer')]
+    #[OA\Response(response: 404, description: 'No such event')]
+    #[OA\Response(response: 409, description: 'Capacity below the seats already booked')]
+    #[OA\Response(response: 422, description: 'Invalid fields')]
     #[IsGranted(EventVoter::EDIT, subject: 'event')]
     public function update(Event $event, #[MapRequestPayload] EventRequest $request): JsonResponse
     {
