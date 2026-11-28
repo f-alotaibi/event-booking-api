@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\Event;
 use App\Entity\User;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -71,6 +72,18 @@ abstract class ApiTestCase extends WebTestCase
         $em->flush();
 
         return $user;
+    }
+
+    protected function createEvent(User $organizer, string $title = 'Symfony meetup', int $capacity = 50, string $startsAt = '+1 month'): Event
+    {
+        $now = new \DateTimeImmutable();
+        $event = new Event($organizer, $title, null, 'Riyadh', $now->modify($startsAt), $capacity, $now);
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($event);
+        $em->flush();
+
+        return $event;
     }
 
     /**
