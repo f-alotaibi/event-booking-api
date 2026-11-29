@@ -68,7 +68,7 @@ final class BookingApiTest extends ApiTestCase
         $this->book($event, 2, $this->createUser('bob@example.com'));
 
         $body = $this->assertError(409);
-        self::assertSame('Not enough seats available: requested 2, only 1 left.', $body['detail']);
+        self::assertSame('Not enough seats available: requested 2, only 1 left.', $body['message']);
         self::assertSame(1, $this->availableSeats($event));
     }
 
@@ -93,7 +93,7 @@ final class BookingApiTest extends ApiTestCase
 
         $this->book($event, 3, $bob);
         $body = $this->assertError(409);
-        self::assertSame('A user may book at most 5 seats per event (already booked 3, requested 3).', $body['detail']);
+        self::assertSame('A user may book at most 5 seats per event (already booked 3, requested 3).', $body['message']);
 
         $this->book($event, 2, $bob);
         $this->assertStatus(201);
@@ -116,7 +116,7 @@ final class BookingApiTest extends ApiTestCase
         $this->book($event, 1, $this->createUser('bob@example.com'));
 
         $body = $this->assertError(409);
-        self::assertSame('This event has already started.', $body['detail']);
+        self::assertSame('This event has already started.', $body['message']);
     }
 
     public function testListingShowsOnlyMyBookingsNewestFirst(): void
@@ -171,7 +171,7 @@ final class BookingApiTest extends ApiTestCase
         $this->request('POST', '/api/bookings/'.$booking['id'].'/cancel', as: $bob);
 
         $body = $this->assertError(409);
-        self::assertSame('This booking is already cancelled.', $body['detail']);
+        self::assertSame('This booking is already cancelled.', $body['message']);
     }
 
     public function testCancellingAfterTheEventStartedIsAConflict(): void

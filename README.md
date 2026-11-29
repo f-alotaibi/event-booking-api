@@ -40,6 +40,7 @@ Booking rules:
 - An event can't be overbooked.
 - Bookings can't be made or cancelled after the event starts.
 
+Errors are JSON: `{"code": 409, "message": "Not enough seats available: requested 2, only 1 left."}`.
 A broken rule returns 409, and invalid input returns 422 with the failing fields under `violations`.
 
 ## Checks

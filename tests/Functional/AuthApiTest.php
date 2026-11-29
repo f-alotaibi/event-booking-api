@@ -32,7 +32,7 @@ final class AuthApiTest extends ApiTestCase
         $this->request('POST', '/api/auth/register', ['email' => 'BOB@example.com', 'password' => 'secret123', 'name' => 'Bob']);
 
         $body = $this->assertError(409);
-        self::assertSame('This email is already registered.', $body['detail']);
+        self::assertSame('This email is already registered.', $body['message']);
     }
 
     public function testRegisterValidatesThePayload(): void

@@ -51,7 +51,8 @@ final class EventApiTest extends ApiTestCase
     {
         $this->request('GET', '/api/events/999');
 
-        $this->assertError(404);
+        $body = $this->assertError(404);
+        self::assertSame('Not Found', $body['message'], 'No internal class names in the message.');
     }
 
     public function testOrganizerCreatesAnEvent(): void

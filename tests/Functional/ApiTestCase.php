@@ -63,7 +63,7 @@ abstract class ApiTestCase extends WebTestCase
     }
 
     /**
-     * Asserts a JSON error response with this status, and returns its body.
+     * Asserts an error response ({code, message}) with this status, and returns its body.
      *
      * @return array<mixed>
      */
@@ -72,9 +72,14 @@ abstract class ApiTestCase extends WebTestCase
         $this->assertStatus($status);
 
         $response = $this->client->getResponse();
-        self::assertJson((string) $response->getContent());
+        self::assertSame('application/json', $response->headers->get('Content-Type'));
 
-        return json_decode((string) $response->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        $body = json_decode((string) $response->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($body);
+        self::assertSame($status, $body['code']);
+        self::assertIsString($body['message']);
+
+        return $body;
     }
 
     /**
