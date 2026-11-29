@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # The app container runs as ${UID}:${GID} (compose.override.yaml) so it can write to
+      # the checkout. Bash doesn't export UID, so hand both to every later step.
+      - name: Pass the runner's user to Compose
+        run: |
+          echo "UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Create .env.test
+        run: make env-gen ENV=test
+
+      - uses: actions/cache@v4
+        with:
+          path: vendor
+          key: vendor-${{ hashFiles('composer.lock') }}
+
+      # The checkout is mounted over the image's /app, hiding the image's vendor/,
+      # so install the dependencies into the checkout itself.
+      - name: Install dependencies
+        run: docker compose --env-file .env.test run --rm --no-deps app composer install --no-interaction --no-progress
+
+      - name: Start the test stack
+        run: make up ENV=test
+
+      - name: Check DI container and database schema
+        run: |
+          docker compose --env-file .env.test exec -T app bin/console lint:container
+          docker compose --env-file .env.test exec -T app bin/console doctrine:schema:validate
+
+      - name: Code style, static analysis, tests
+        run: make check
+
+      - name: Show container logs
+        if: failure()
+        run: docker compose --env-file .env.test logs
