@@ -29,7 +29,7 @@ final class ConcurrentBookingTest extends ApiTestCase
         $event = $this->createEvent($this->organizer, capacity: 3);
         $users = array_map(fn (int $i): User => $this->createUser("user$i@example.com"), range(1, 10));
 
-        $statuses = $this->bookInParallel($event, array_map(fn (User $u): array => [$u, 1], $users));
+        $statuses = $this->bookInParallel($event, array_map(static fn (User $u): array => [$u, 1], $users));
 
         self::assertSame([201 => 3, 409 => 7], $this->countStatuses($statuses));
         self::assertSame(3, $this->bookedSeats($event));

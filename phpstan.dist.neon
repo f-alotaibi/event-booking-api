@@ -1,0 +1,19 @@
+# Static analysis: make phpstan. Runs in the test stack, like CI.
+parameters:
+    level: 8
+    paths:
+        - bin
+        - config
+        - public
+        - src
+        - tests
+    excludePaths:
+        - config/reference.php
+    tmpDir: var/cache/phpstan
+    symfony:
+        # The compiled test container (make phpstan warms it first): lets PHPStan
+        # know the type of every $container->get() and parameter.
+        containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
+    doctrine:
+        # Lets PHPStan check DQL and repository calls against the real mapping.
+        objectManagerLoader: tests/object-manager.php

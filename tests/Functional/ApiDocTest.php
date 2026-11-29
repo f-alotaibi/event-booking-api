@@ -27,7 +27,7 @@ final class ApiDocTest extends ApiTestCase
         $documented = [];
         foreach ($doc['paths'] as $path => $operations) {
             foreach (array_keys($operations) as $method) {
-                $documented[] = strtoupper($method).' '.$path;
+                $documented[] = strtoupper((string) $method).' '.$path;
             }
         }
 

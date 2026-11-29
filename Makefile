@@ -1,4 +1,4 @@
-.PHONY: env-gen up down
+.PHONY: env-gen up down test phpstan cs cs-fix check
 
 random-secret = $(shell openssl rand -hex $(1))
 replace-env = -e 's|^$(1)=.*|$(1)=$(2)|'
@@ -30,3 +30,22 @@ up:
 down:
 	@test -f .env.$(ENV) || (echo "Error: .env.$(ENV) not found."; exit 1)
 	$(COMPOSE) down
+
+# Quality checks run in the test stack (make up ENV=test), the same as CI.
+# -T: no TTY, so this also works in CI.
+QA = docker compose --env-file .env.test exec -T app
+
+test:
+	$(QA) bin/phpunit
+
+phpstan:
+	$(QA) bin/console cache:warmup --quiet
+	$(QA) vendor/bin/phpstan analyse --memory-limit=1G
+
+cs:
+	$(QA) vendor/bin/php-cs-fixer check --diff
+
+cs-fix:
+	$(QA) vendor/bin/php-cs-fixer fix
+
+check: cs phpstan test

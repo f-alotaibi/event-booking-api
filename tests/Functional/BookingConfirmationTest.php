@@ -88,7 +88,7 @@ final class BookingConfirmationTest extends ApiTestCase
         $transport = static::getContainer()->get('messenger.transport.async');
         \assert($transport instanceof InMemoryTransport);
 
-        return array_map(static fn ($envelope): object => $envelope->getMessage(), $transport->getSent());
+        return array_values(array_map(static fn ($envelope): object => $envelope->getMessage(), $transport->getSent()));
     }
 
     private function handle(SendBookingConfirmation $message): void
