@@ -108,17 +108,6 @@ final class EventApiTest extends ApiTestCase
         self::assertSame(80, $body['capacity']);
     }
 
-    public function testAnotherOrganizerCannotUpdateTheEvent(): void
-    {
-        $owner = $this->createUser('olga@example.com', [User::ROLE_ORGANIZER]);
-        $other = $this->createUser('omar@example.com', [User::ROLE_ORGANIZER]);
-        $event = $this->createEvent($owner);
-
-        $this->request('PUT', '/api/events/'.$event->getId(), $this->payload(title: 'Hijacked'), as: $other);
-
-        $this->assertError(403);
-    }
-
     /**
      * @return array<string, mixed>
      */

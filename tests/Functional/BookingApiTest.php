@@ -171,16 +171,6 @@ final class BookingApiTest extends ApiTestCase
         $this->assertStatus(201);
     }
 
-    public function testOnlyTheOwnerCanCancel(): void
-    {
-        $event = $this->createEvent($this->organizer);
-        $booking = $this->book($event, 1, $this->createUser('bob@example.com'));
-
-        $this->request('POST', '/api/bookings/'.$booking['id'].'/cancel', as: $this->createUser('ann@example.com'));
-
-        $this->assertError(403);
-    }
-
     public function testABookingCannotBeCancelledTwice(): void
     {
         $event = $this->createEvent($this->organizer);

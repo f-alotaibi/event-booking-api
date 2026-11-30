@@ -60,10 +60,11 @@ final class BookingController extends AbstractController
     #[OA\Post(summary: 'Cancel a booking and free its seats')]
     #[OA\Response(response: 200, description: 'The cancelled booking', content: new Model(type: BookingView::class))]
     #[OA\Response(response: 401, description: 'Missing or invalid token')]
-    #[OA\Response(response: 403, description: 'Not your booking')]
-    #[OA\Response(response: 404, description: 'No such booking')]
+    #[OA\Response(response: 404, description: 'No such booking, or not yours')]
     #[OA\Response(response: 409, description: 'Already cancelled, or the event has started')]
-    #[IsGranted(BookingVoter::CANCEL, subject: 'booking')]
+    // Someone else's booking answers exactly like a missing one (404, not 403), so
+    // nobody can learn which booking ids exist by trying them.
+    #[IsGranted(BookingVoter::CANCEL, subject: 'booking', message: 'Not Found', statusCode: 404)]
     public function cancel(Booking $booking): JsonResponse
     {
         return $this->json(BookingView::fromEntity($this->bookingService->cancel($booking)));
