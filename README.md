@@ -24,7 +24,8 @@ Stop the stack with `make down ENV=dev`.
 
 1. `POST /api/auth/register` with `email`, `password` and `name`. Everyone starts as a regular user.
    To make someone an organizer, run
-   `docker compose --env-file .env.<env> exec app bin/console app:user:grant-organizer <email>`.
+   `docker compose --env-file .env.<env> exec app bin/console app:user:grant-organizer <email>`,
+   and `app:user:grant-attendee <email>` demotes them again.
 2. `POST /api/auth/login` with `email` and `password`; the response contains a `token`.
 3. Send it as `Authorization: Bearer <token>`.
 

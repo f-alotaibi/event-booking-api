@@ -103,6 +103,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         }
     }
 
+    public function revokeOrganizer(): void
+    {
+        $this->roles = array_values(array_diff($this->roles, [self::ROLE_ORGANIZER]));
+    }
+
     public function getPassword(): string
     {
         return $this->password;

@@ -28,6 +28,7 @@ final class EventVoter extends Voter
     {
         $user = $token->getUser();
 
-        return $user instanceof User && $subject->isOrganizedBy($user);
+        // Still an organizer, too: a demoted user loses control of their old events.
+        return $user instanceof User && $user->isOrganizer() && $subject->isOrganizedBy($user);
     }
 }
