@@ -18,6 +18,8 @@ final readonly class EventView
         public int $bookedSeats,
         public int $availableSeats,
         public OrganizerView $organizer,
+        /** Set once the organizer has cancelled the event. */
+        public ?\DateTimeImmutable $cancelledAt,
     ) {
     }
 
@@ -33,6 +35,7 @@ final readonly class EventView
             $event->getBookedSeats(),
             $event->availableSeats(),
             OrganizerView::fromEntity($event->getOrganizer()),
+            $event->getCancelledAt(),
         );
     }
 }

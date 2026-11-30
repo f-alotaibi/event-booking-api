@@ -82,6 +82,43 @@ final class EventTest extends TestCase
         $this->event(capacity: 0);
     }
 
+    public function testCancellingMarksTheEvent(): void
+    {
+        $event = $this->event(capacity: 5);
+        $now = new \DateTimeImmutable();
+
+        $event->cancel($now);
+
+        self::assertTrue($event->isCancelled());
+        self::assertSame($now, $event->getCancelledAt());
+    }
+
+    public function testAnEventCannotBeCancelledTwice(): void
+    {
+        $event = $this->event(capacity: 5);
+        $event->cancel(new \DateTimeImmutable());
+
+        $this->expectExceptionMessage('This event is already cancelled.');
+        $event->cancel(new \DateTimeImmutable());
+    }
+
+    public function testAStartedEventCannotBeCancelled(): void
+    {
+        $event = $this->event(capacity: 5);
+
+        $this->expectExceptionMessage('This event has already started.');
+        $event->cancel(new \DateTimeImmutable('+2 months'));
+    }
+
+    public function testACancelledEventCannotBeEdited(): void
+    {
+        $event = $this->event(capacity: 5);
+        $event->cancel(new \DateTimeImmutable());
+
+        $this->expectExceptionMessage('This event is cancelled.');
+        $event->update('Meetup', null, 'Riyadh', new \DateTimeImmutable('+1 month'), 5, new \DateTimeImmutable());
+    }
+
     private function event(int $capacity): Event
     {
         $organizer = new User('olga@example.com', 'Olga', new \DateTimeImmutable());

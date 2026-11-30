@@ -83,13 +83,26 @@ final class EventController extends AbstractController
         ]);
     }
 
+    #[Route('/{id}/cancel', name: 'api_events_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[OA\Post(summary: 'Cancel an event (its organizer only); every booking is cancelled and its attendee emailed')]
+    #[OA\Response(response: 200, description: 'The cancelled event', content: new Model(type: EventView::class))]
+    #[OA\Response(response: 401, description: 'Missing or invalid token')]
+    #[OA\Response(response: 403, description: 'Not this event\'s organizer')]
+    #[OA\Response(response: 404, description: 'No such event')]
+    #[OA\Response(response: 409, description: 'Already cancelled, or the event has started')]
+    #[IsGranted(EventVoter::EDIT, subject: 'event')]
+    public function cancel(Event $event): JsonResponse
+    {
+        return $this->json(EventView::fromEntity($this->events->cancel($event)));
+    }
+
     #[Route('/{id}', name: 'api_events_update', requirements: ['id' => '\d+'], methods: ['PUT'])]
     #[OA\Put(summary: 'Replace an event (its organizer only)')]
     #[OA\Response(response: 200, description: 'The updated event', content: new Model(type: EventView::class))]
     #[OA\Response(response: 401, description: 'Missing or invalid token')]
     #[OA\Response(response: 403, description: 'Not this event\'s organizer')]
     #[OA\Response(response: 404, description: 'No such event')]
-    #[OA\Response(response: 409, description: 'Capacity below the seats already booked')]
+    #[OA\Response(response: 409, description: 'Capacity below the seats already booked, or the event is cancelled')]
     #[OA\Response(response: 422, description: 'Invalid fields')]
     #[IsGranted(EventVoter::EDIT, subject: 'event')]
     public function update(Event $event, #[MapRequestPayload] EventRequest $request): JsonResponse

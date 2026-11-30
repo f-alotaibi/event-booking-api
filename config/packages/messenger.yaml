@@ -16,6 +16,7 @@ framework:
 
         routing:
             App\Message\SendBookingConfirmation: async
+            App\Message\SendEventCancelledNotice: async
 
 when@test:
     framework:

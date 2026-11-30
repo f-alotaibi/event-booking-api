@@ -51,6 +51,9 @@ final readonly class BookingService
             $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
 
             $now = $this->clock->now();
+            if ($event->isCancelled()) {
+                throw new BookingRuleViolation('This event is cancelled.');
+            }
             if ($event->hasStarted($now)) {
                 throw new BookingRuleViolation('This event has already started.');
             }

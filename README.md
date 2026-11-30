@@ -34,6 +34,7 @@ Stop the stack with `make down ENV=dev`.
 | `GET /api/events`, `GET /api/events/{id}` | anyone |
 | `POST /api/events` | organizers |
 | `PUT /api/events/{id}` | the event's organizer |
+| `POST /api/events/{id}/cancel` | the event's organizer |
 | `POST /api/events/{id}/bookings` | logged-in users |
 | `GET /api/bookings` | logged-in users (their own bookings) |
 | `POST /api/bookings/{id}/cancel` | the booking's owner |
@@ -43,6 +44,7 @@ Booking rules:
 - An event can't be overbooked.
 - Bookings can't be made or cancelled after the event starts.
 - Organizers can't book their own events.
+- Cancelling an event cancels every booking on it and emails each attendee; a cancelled event stays visible (`cancelledAt` is set) but can't be booked or edited.
 
 Errors are JSON: `{"code": 409, "message": "Not enough seats available: requested 2, only 1 left."}`.
 A broken rule returns 409, and invalid input returns 422 with the failing fields under `violations`.

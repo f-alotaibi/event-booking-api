@@ -38,7 +38,7 @@ final class BookingController extends AbstractController
     #[OA\Response(response: 201, description: 'The booking', content: new Model(type: BookingView::class))]
     #[OA\Response(response: 401, description: 'Missing or invalid token')]
     #[OA\Response(response: 404, description: 'No such event')]
-    #[OA\Response(response: 409, description: 'Not enough seats, over 5 seats for this user, the event has started, or it is your own event')]
+    #[OA\Response(response: 409, description: 'Not enough seats, over 5 seats for this user, the event is cancelled or has started, or it is your own event')]
     #[OA\Response(response: 422, description: 'seats outside 1-5')]
     public function book(Event $event, #[MapRequestPayload] BookingRequest $request, #[CurrentUser] User $user): JsonResponse
     {

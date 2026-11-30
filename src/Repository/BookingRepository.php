@@ -39,6 +39,22 @@ class BookingRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<Booking>
+     */
+    public function findConfirmedForEvent(Event $event): array
+    {
+        return $this->createQueryBuilder('b')
+            ->addSelect('u')
+            ->join('b.user', 'u')
+            ->where('b.event = :event')
+            ->andWhere('b.status = :status')
+            ->setParameter('event', $event)
+            ->setParameter('status', BookingStatus::Confirmed)
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * All of $user's bookings, cancelled ones included, newest first, with each
      * event fetched in the same query.
      *

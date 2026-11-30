@@ -52,6 +52,10 @@ class Event
     #[ORM\Column]
     private \DateTimeImmutable $updatedAt;
 
+    /** Set when the organizer calls the event off; it then can't be booked or edited. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $cancelledAt = null;
+
     public function __construct(
         User $organizer,
         string $title,
@@ -84,6 +88,9 @@ class Event
         int $capacity,
         \DateTimeImmutable $now,
     ): void {
+        if ($this->isCancelled()) {
+            throw new BookingRuleViolation('This event is cancelled.');
+        }
         self::assertValidCapacity($capacity);
         if ($capacity < $this->bookedSeats) {
             throw new BookingRuleViolation(\sprintf('Capacity cannot be reduced to %d: %d seats are already booked.', $capacity, $this->bookedSeats));
@@ -120,6 +127,27 @@ class Event
         }
 
         $this->bookedSeats -= $seats;
+    }
+
+    /**
+     * Only marks the event; EventService cancels its bookings in the same transaction.
+     */
+    public function cancel(\DateTimeImmutable $now): void
+    {
+        if ($this->isCancelled()) {
+            throw new BookingRuleViolation('This event is already cancelled.');
+        }
+        if ($this->hasStarted($now)) {
+            throw new BookingRuleViolation('This event has already started.');
+        }
+
+        $this->cancelledAt = $now;
+        $this->updatedAt = $now;
+    }
+
+    public function isCancelled(): bool
+    {
+        return null !== $this->cancelledAt;
     }
 
     public function hasStarted(\DateTimeImmutable $now): bool
@@ -185,6 +213,11 @@ class Event
     public function getUpdatedAt(): \DateTimeImmutable
     {
         return $this->updatedAt;
+    }
+
+    public function getCancelledAt(): ?\DateTimeImmutable
+    {
+        return $this->cancelledAt;
     }
 
     private static function assertValidCapacity(int $capacity): void
