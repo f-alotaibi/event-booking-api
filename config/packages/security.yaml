@@ -11,11 +11,6 @@ security:
                 property: email
 
     firewalls:
-        dev:
-            # Ensure dev tools and static assets are always allowed
-            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
-            security: false
-
         # POST /api/auth/login {"email": "...", "password": "..."} -> {"token": "<JWT>"}
         login:
             pattern: ^/api/auth/login$

@@ -1,10 +1,12 @@
-# Swagger UI and the raw OpenAPI document.
-app_api_doc_ui:
-    path: /api/doc
-    methods: GET
-    defaults: { _controller: nelmio_api_doc.controller.swagger_ui }
-
+# The raw OpenAPI document, in every environment.
 app_api_doc_json:
     path: /api/doc.json
     methods: GET
     defaults: { _controller: nelmio_api_doc.controller.swagger }
+
+# Swagger UI is an HTML page, so only dev has it: everywhere else the API answers JSON only.
+when@dev:
+    app_api_doc_ui:
+        path: /api/doc
+        methods: GET
+        defaults: { _controller: nelmio_api_doc.controller.swagger_ui }

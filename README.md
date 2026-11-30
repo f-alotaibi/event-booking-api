@@ -15,7 +15,7 @@ On the first start the app creates its JWT keys and runs the migrations.
 
 | URL | What |
 |---|---|
-| http://localhost:8000/api/doc | Swagger UI |
+| http://localhost:8000/api/doc | Swagger UI (dev only; every environment serves the raw document at `/api/doc.json`) |
 | http://localhost:8025 | Mailpit (catches outgoing emails) |
 
 Stop the stack with `make down ENV=dev`.

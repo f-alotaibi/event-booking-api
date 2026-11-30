@@ -24,13 +24,13 @@ final class ApiErrorListenerTest extends TestCase
         self::assertSame('{"code":500,"message":"An unexpected error occurred."}', $response->getContent());
     }
 
-    public function testRequestsOutsideTheApiAreLeftAlone(): void
+    public function testUrlsOutsideTheApiGetJsonToo(): void
     {
         $event = $this->event('/', new \RuntimeException('boom'));
 
         new ApiErrorListener()($event);
 
-        self::assertNull($event->getResponse());
+        self::assertSame('application/json', $event->getResponse()?->headers->get('Content-Type'));
     }
 
     private function event(string $path, \Throwable $exception): ExceptionEvent

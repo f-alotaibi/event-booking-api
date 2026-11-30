@@ -13,9 +13,10 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 /**
- * Every error under /api becomes {"code": 409, "message": "...", "violations": [...]},
- * the same shape LexikJWT uses for its 401s, in every environment (Symfony's default
- * hides the message when debug is off, and answers unknown URLs with an HTML page).
+ * Every error becomes {"code": 409, "message": "...", "violations": [...]}, the same
+ * shape LexikJWT uses for its 401s, in every environment and for every URL. This is a
+ * JSON-only API: Symfony's default would hide the message when debug is off, and answer
+ * with HTML pages (unknown URLs, the debug exception page, the dev welcome page).
  *
  * Runs after Symfony's ErrorListener has turned #[WithHttpStatus] exceptions into
  * HTTP exceptions. Anything else is a bug: a 500 whose details stay in the log.
@@ -25,10 +26,6 @@ final class ApiErrorListener
 {
     public function __invoke(ExceptionEvent $event): void
     {
-        if (!str_starts_with($event->getRequest()->getPathInfo(), '/api')) {
-            return;
-        }
-
         $exception = $event->getThrowable();
         if (!$exception instanceof HttpExceptionInterface) {
             $event->setResponse(new JsonResponse(

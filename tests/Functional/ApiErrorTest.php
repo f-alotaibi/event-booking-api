@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace App\Tests\Functional;
 
 /**
- * Errors keep the JSON shape even when the client doesn't ask for JSON.
+ * Errors are JSON even when the client doesn't ask for JSON, and outside /api too.
  */
 final class ApiErrorTest extends ApiTestCase
 {
     public function testAnUnknownUrlIsAJson404(): void
     {
         $this->client->request('GET', '/api/nope', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->tokenFor($this->createUser('bob@example.com'))]);
+
+        $this->assertError(404);
+    }
+
+    public function testAUrlOutsideTheApiIsAJson404(): void
+    {
+        $this->client->request('GET', '/');
 
         $this->assertError(404);
     }

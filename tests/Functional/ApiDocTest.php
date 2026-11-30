@@ -8,12 +8,11 @@ use Symfony\Component\Routing\RouterInterface;
 
 final class ApiDocTest extends ApiTestCase
 {
-    public function testSwaggerUiIsPublic(): void
+    public function testSwaggerUiOnlyExistsInDev(): void
     {
         $this->client->request('GET', '/api/doc');
 
-        $this->assertStatus(200);
-        self::assertStringContainsString('swagger-ui', (string) $this->client->getResponse()->getContent());
+        $this->assertError(404);
     }
 
     /**
