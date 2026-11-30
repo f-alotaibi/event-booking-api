@@ -7,6 +7,7 @@ Symfony 7.4 · PHP 8.4 · MySQL 8.4 · Docker Compose
 ## Getting started
 
 ```sh
+composer install
 make env-gen ENV=dev   # creates .env.dev with random secrets
 make up ENV=dev        # builds and starts the stack
 ```
