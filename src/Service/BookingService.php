@@ -42,6 +42,11 @@ final readonly class BookingService
      */
     public function book(Event $event, User $user, int $seats): Booking
     {
+        // Checked before taking the lock: who organizes an event never changes.
+        if ($event->isOrganizedBy($user)) {
+            throw new BookingRuleViolation('Organizers can\'t book their own events.');
+        }
+
         $booking = $this->em->wrapInTransaction(function () use ($event, $user, $seats): Booking {
             $this->em->refresh($event, LockMode::PESSIMISTIC_WRITE);
 

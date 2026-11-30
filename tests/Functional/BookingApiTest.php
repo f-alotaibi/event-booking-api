@@ -119,6 +119,26 @@ final class BookingApiTest extends ApiTestCase
         self::assertSame('This event has already started.', $body['message']);
     }
 
+    public function testAnOrganizerCannotBookTheirOwnEvent(): void
+    {
+        $event = $this->createEvent($this->organizer);
+
+        $this->book($event, 1, $this->organizer);
+
+        $body = $this->assertError(409);
+        self::assertSame('Organizers can\'t book their own events.', $body['message']);
+        self::assertSame(50, $this->availableSeats($event));
+    }
+
+    public function testAnOrganizerCanBookSomeoneElsesEvent(): void
+    {
+        $event = $this->createEvent($this->createUser('otto@example.com', [User::ROLE_ORGANIZER]));
+
+        $this->book($event, 1, $this->organizer);
+
+        $this->assertStatus(201);
+    }
+
     public function testListingShowsOnlyMyBookingsNewestFirst(): void
     {
         $first = $this->createEvent($this->organizer, 'First');
