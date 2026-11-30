@@ -32,8 +32,9 @@ final readonly class UserRegistration
             throw new EmailAlreadyRegistered();
         }
 
-        $roles = RegisterRequest::ROLE_ORGANIZER === $request->role ? [User::ROLE_ORGANIZER] : [];
-        $user = new User($request->email, $request->name, $this->clock->now(), $roles);
+        // Always a plain user: the organizer role is granted by an operator
+        // (bin/console app:user:grant-organizer), never chosen at sign-up.
+        $user = new User($request->email, $request->name, $this->clock->now());
         $user->setPassword($this->hasher->hashPassword($user, $request->password));
 
         try {

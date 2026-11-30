@@ -20,6 +20,11 @@ class UserRepository extends ServiceEntityRepository
 
     public function emailExists(string $email): bool
     {
-        return null !== $this->findOneBy(['email' => User::normalizeEmail($email)]);
+        return null !== $this->findByEmail($email);
+    }
+
+    public function findByEmail(string $email): ?User
+    {
+        return $this->findOneBy(['email' => User::normalizeEmail($email)]);
     }
 }

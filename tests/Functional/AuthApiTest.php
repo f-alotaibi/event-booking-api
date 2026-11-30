@@ -17,12 +17,12 @@ final class AuthApiTest extends ApiTestCase
         self::assertArrayNotHasKey('password', $body);
     }
 
-    public function testRegisterCanCreateAnOrganizer(): void
+    public function testRegisterIgnoresARequestedRole(): void
     {
         $body = $this->request('POST', '/api/auth/register', ['email' => 'olga@example.com', 'password' => 'secret123', 'name' => 'Olga', 'role' => 'organizer']);
 
         $this->assertStatus(201);
-        self::assertContains('ROLE_ORGANIZER', $body['roles']);
+        self::assertSame(['ROLE_USER'], $body['roles']);
     }
 
     public function testRegisterRejectsADuplicateEmailIgnoringCase(): void
@@ -37,12 +37,12 @@ final class AuthApiTest extends ApiTestCase
 
     public function testRegisterValidatesThePayload(): void
     {
-        $body = $this->request('POST', '/api/auth/register', ['email' => 'not-an-email', 'password' => 'short', 'role' => 'admin']);
+        $body = $this->request('POST', '/api/auth/register', ['email' => 'not-an-email', 'password' => 'short']);
 
         $this->assertError(422);
         $paths = array_column($body['violations'], 'propertyPath');
         sort($paths);
-        self::assertSame(['email', 'name', 'password', 'role'], $paths);
+        self::assertSame(['email', 'name', 'password'], $paths);
     }
 
     public function testLoginReturnsAJwtThatAuthenticates(): void

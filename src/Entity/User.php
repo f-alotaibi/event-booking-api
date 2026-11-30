@@ -96,6 +96,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return \in_array(self::ROLE_ORGANIZER, $this->roles, true);
     }
 
+    public function grantOrganizer(): void
+    {
+        if (!$this->isOrganizer()) {
+            $this->roles[] = self::ROLE_ORGANIZER;
+        }
+    }
+
     public function getPassword(): string
     {
         return $this->password;

@@ -22,7 +22,9 @@ Stop the stack with `make down ENV=dev`.
 
 ## Using the API
 
-1. `POST /api/auth/register` with `email`, `password`, `name` and `role` (`attendee` or `organizer`).
+1. `POST /api/auth/register` with `email`, `password` and `name`. Everyone starts as a regular user.
+   To make someone an organizer, run
+   `docker compose --env-file .env.<env> exec app bin/console app:user:grant-organizer <email>`.
 2. `POST /api/auth/login` with `email` and `password`; the response contains a `token`.
 3. Send it as `Authorization: Bearer <token>`.
 

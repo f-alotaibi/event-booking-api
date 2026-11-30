@@ -14,7 +14,8 @@ nelmio_api_doc:
             description: |
                 Organizers create events with a fixed number of seats; users book them.
 
-                1. `POST /api/auth/register` (role `attendee` or `organizer`)
+                1. `POST /api/auth/register` (organizers are granted by an operator:
+                   `bin/console app:user:grant-organizer <email>`)
                 2. `POST /api/auth/login` and copy the `token`
                 3. Click **Authorize** and paste it
 
